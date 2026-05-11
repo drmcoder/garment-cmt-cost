@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "garment-cmt-cost"
+version = "1.0.0"
+description = "CMT (Cut, Make, Trim) cost calculator for garment factories. Calculate per-garment making cost from SAM, CPM and line efficiency; compare CMT cost across countries (Bangladesh, India, Vietnam, Cambodia, USA, etc.). Built and used in production by Scan ERP."
+readme = "README.md"
+requires-python = ">=3.7"
+license = { text = "MIT" }
+authors = [
+    { name = "Santosh Rijal", email = "noreply@scanerp.pro" },
+]
+keywords = [
+    "cmt-cost",
+    "cmt-calculator",
+    "garment-costing",
+    "cost-per-minute",
+    "cpm",
+    "sam",
+    "smv",
+    "merchandising",
+    "garment-pricing",
+    "garment-industry",
+    "apparel",
+    "manufacturing",
+    "cmt-factory",
+    "fob-pricing",
+    "scan-erp",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Manufacturing",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.7",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Office/Business",
+    "Topic :: Scientific/Engineering",
+]
+
+[project.urls]
+Homepage = "https://scanerp.pro/blog/cmt-cost-calculation-garment-factory.html"
+Repository = "https://github.com/drmcoder/garment-cmt-cost"
+Issues = "https://github.com/drmcoder/garment-cmt-cost/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]

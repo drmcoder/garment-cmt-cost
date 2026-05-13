@@ -1,6 +1,6 @@
 {
   "name": "garment-cmt-cost",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "CMT (Cut, Make, Trim) cost calculator for garment factories. Calculate per-garment making cost from SAM, CPM and line efficiency; compare CMT cost across countries (Bangladesh, India, Vietnam, Cambodia, USA, etc.). Built and used in production by Scan ERP.",
   "main": "index.js",
   "types": "index.d.ts",

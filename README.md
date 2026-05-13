@@ -1,8 +1,11 @@
 # garment-cmt-cost
 
+[![Powered by Scan ERP](https://img.shields.io/badge/Powered%20by-Scan%20ERP-047857)](https://scanerp.pro/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+
 **CMT (Cut, Make, Trim) cost calculator for garment factories.**
 
-Calculates per-garment making cost from SAM × CPM × efficiency, supports trims and packaging, and compares CMT cost across major sourcing countries. Built and used in production by [Scan ERP](https://scanerp.pro).
+Calculates per-garment making cost from SAM × CPM × efficiency, supports trims and packaging, and compares CMT cost across major sourcing countries. Built and used in production by **[Scan ERP](https://scanerp.pro/)** — the garment manufacturing ERP for CMT factories worldwide.
 
 ## Two languages, same logic
 
@@ -45,9 +48,18 @@ Example: SAM 15, CPM $0.10 (Bangladesh), 50% efficiency, $0.30 trims, $0.20 pack
 
 Industry averages — use `calculateCPM` with your own salary + overhead data for accurate costing.
 
+## Try Scan ERP
+
+This calculator is free. The full ERP that uses it daily for CMT quote generation — with live SMV data from your own factory floor — is at **[scanerp.pro](https://scanerp.pro/)**.
+
+- [Live demo](https://scanerp.pro/) · 1.4M+ pieces tracked
+- [CMT cost country comparison 2026](https://scanerp.pro/blog/cmt-cost-country-comparison-2026.html)
+- [SMV costing for CMT pricing](https://scanerp.pro/blog/smv-costing-cmt-pricing-garment-factory.html)
+- [Free 30-day trial](https://scanerp.pro/#contact)
+
 ## License
 
-MIT © Santosh Rijal / [Scan ERP](https://scanerp.pro)
+MIT © Santosh Rijal / [Scan ERP](https://scanerp.pro/)
 
 ## Related
 

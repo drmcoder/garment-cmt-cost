@@ -39,22 +39,12 @@ export function calculateMakingCost(params: {
   efficiency: number;
 }): number;
 
-export function estimateCMTByCountry(params: {
-  sam: number;
-  country: string;
-  efficiency: number;
-  trims?: number;
-  packaging?: number;
-}): CountryCMTResult;
-
 export function compareByCountry(params: {
   sam: number;
   efficiency: number;
   trims?: number;
   packaging?: number;
-  countries: string[];
+  cpmByCountry: Record<string, number>;
 }): CountryCMTResult[];
 
 export function addMargin(cost: number, marginPercent: number): MarginResult;
-
-export const COUNTRY_CPM_DEFAULTS: Record<string, number>;

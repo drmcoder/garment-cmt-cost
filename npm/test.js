@@ -2,7 +2,7 @@
  * Verification tests for garment-cmt-cost.
  *
  * Standard verification example:
- *   SAM = 15, CPM = $0.10 (Bangladesh), efficiency = 0.5 (50%)
+ *   SAM = 15, CPM = $0.10 (round number for easy checking, not a benchmark), efficiency = 0.5 (50%)
  *   Making cost = (15 × 0.10) / 0.5 = $3.00 per garment
  *   With $0.30 trims + $0.20 packaging → CMT = $3.50
  *
@@ -13,10 +13,8 @@ const {
   calculateCMTCost,
   calculateCPM,
   calculateMakingCost,
-  estimateCMTByCountry,
   compareByCountry,
   addMargin,
-  COUNTRY_CPM_DEFAULTS,
 } = require('./index');
 
 let passed = 0;
@@ -72,40 +70,26 @@ assertClose(r3.makingCost, 2.0, '75% efficiency → making cost = 2.0');
 assertClose(r3.cmtCost, 2.5, '75% efficiency → CMT = 2.5');
 
 console.log('\n=== calculateCPM ===');
-// $50,000 / (200 × 8 × 26 × 60) = 50000 / 2,496,000 = 0.02003... (BD-typical for inflated numbers)
+// $50,000 / (200 × 8 × 26 × 60) = 50000 / 2,496,000 = 0.02003...
 const cpm1 = calculateCPM({ monthlyCost: 50000, workers: 200, hoursPerDay: 8, workingDays: 26 });
 assertClose(cpm1, 0.02003, '$50k monthly / 2.496M min = $0.020/min');
 // A larger cost example: $250,000 / (200 × 8 × 26 × 60) = $0.1002/min
 const cpm2 = calculateCPM({ monthlyCost: 250000, workers: 200, hoursPerDay: 8, workingDays: 26 });
-assertClose(cpm2, 0.10016, '$250k monthly = ~$0.10/min (Bangladesh-typical)');
+assertClose(cpm2, 0.10016, '$250k monthly = ~$0.10/min');
 
 console.log('\n=== calculateMakingCost ===');
 assertClose(calculateMakingCost({ sam: 15, cpm: 0.10, efficiency: 0.5 }), 3.0, 'Making cost direct');
-assertClose(calculateMakingCost({ sam: 10, cpm: 0.18, efficiency: 0.6 }), 3.0, 'India example: SAM 10, CPM .18, eff 60%');
+assertClose(calculateMakingCost({ sam: 10, cpm: 0.18, efficiency: 0.6 }), 3.0, 'SAM 10, CPM .18, eff 60%');
 
-console.log('\n=== estimateCMTByCountry ===');
-const bd = estimateCMTByCountry({ sam: 15, country: 'bangladesh', efficiency: 0.5, trims: 0.3, packaging: 0.2 });
-assertEqual(bd.country, 'bangladesh', 'Country = bangladesh');
-assertClose(bd.cpm, 0.10, 'Bangladesh CPM = $0.10');
-assertClose(bd.cmtCost, 3.5, 'Bangladesh CMT = $3.50');
-
-const usa = estimateCMTByCountry({ sam: 15, country: 'usa', efficiency: 0.5, trims: 0.3, packaging: 0.2 });
-assertClose(usa.cmtCost, 30.5, 'USA CMT = (15×1.0)/0.5 + 0.5 = $30.50');
-
-// Case-insensitivity
-const bd2 = estimateCMTByCountry({ sam: 15, country: 'BANGLADESH', efficiency: 0.5 });
-assertEqual(bd2.country, 'bangladesh', 'Country name case-insensitive');
-
-console.log('\n=== compareByCountry ===');
+console.log('\n=== compareByCountry (your own CPMs) ===');
 const cmp = compareByCountry({
   sam: 15, efficiency: 0.5, trims: 0.3, packaging: 0.2,
-  countries: ['bangladesh', 'india', 'vietnam', 'usa'],
+  cpmByCountry: { nepal: 0.03, vietnam: 0.05 },
 });
-assertEqual(cmp.length, 4, '4 countries compared');
-assertClose(cmp[0].cmtCost, 3.5, 'Bangladesh = $3.50');
-assertClose(cmp[1].cmtCost, (15 * 0.18) / 0.5 + 0.5, 'India = $5.90');
-assertClose(cmp[2].cmtCost, (15 * 0.16) / 0.5 + 0.5, 'Vietnam = $5.30');
-assertClose(cmp[3].cmtCost, 30.5, 'USA = $30.50');
+assertEqual(cmp.map((r) => r.country), ['nepal', 'vietnam'], 'One result per country, in order');
+assertClose(cmp[0].cpm, 0.03, 'Returns the CPM you entered', 1e-9);
+assertClose(cmp[0].cmtCost, 1.4, 'nepal: (15×0.03)/0.5 + 0.5 = $1.40', 1e-9);
+assertClose(cmp[1].cmtCost, 2.0, 'vietnam: (15×0.05)/0.5 + 0.5 = $2.00', 1e-9);
 
 console.log('\n=== addMargin ===');
 const m1 = addMargin(3.50, 15);
@@ -116,14 +100,9 @@ const m2 = addMargin(10, 0);
 assertClose(m2.margin, 0, '0% margin = 0');
 assertClose(m2.finalPrice, 10, 'No margin → price unchanged');
 
-console.log('\n=== COUNTRY_CPM_DEFAULTS ===');
-// Sanity check the ordering: Ethiopia cheapest, USA most expensive (in our defaults)
-assertClose(COUNTRY_CPM_DEFAULTS.ethiopia, 0.07, 'Ethiopia CPM = $0.07');
-assertClose(COUNTRY_CPM_DEFAULTS.usa, 1.00, 'USA CPM = $1.00');
-const hasAll = ['bangladesh', 'india', 'vietnam', 'cambodia', 'usa', 'ethiopia'].every(
-  (c) => typeof COUNTRY_CPM_DEFAULTS[c] === 'number',
-);
-assertEqual(hasAll, true, 'Has all major sourcing countries');
+console.log('\n=== Built-in country values are gone (2.0.0) ===');
+assertEqual(require('./index').COUNTRY_CPM_DEFAULTS, undefined, 'No built-in country CPM table');
+assertEqual(require('./index').estimateCMTByCountry, undefined, 'No estimate from a country name alone');
 
 console.log('\n=== Input validation ===');
 assertThrows(() => calculateCMTCost({ sam: 0, cpm: 0.10, efficiency: 0.5 }), 'Throws on sam 0');
@@ -132,8 +111,14 @@ assertThrows(() => calculateCMTCost({ sam: 15, cpm: 0.10, efficiency: 1.5 }), 'T
 assertThrows(() => calculateCMTCost({ sam: 15, cpm: 0.10, efficiency: 0 }), 'Throws on efficiency 0');
 assertThrows(() => calculateCMTCost({ sam: 15, cpm: 0.10, efficiency: 0.5, trims: -1 }), 'Throws on negative trims');
 assertThrows(() => calculateCPM({ monthlyCost: 0, workers: 200, hoursPerDay: 8, workingDays: 26 }), 'Throws on monthly cost 0');
-assertThrows(() => estimateCMTByCountry({ sam: 15, country: 'mars', efficiency: 0.5 }), 'Throws on unknown country');
-assertThrows(() => compareByCountry({ sam: 15, efficiency: 0.5, countries: [] }), 'Throws on empty countries');
+assertThrows(() => compareByCountry({ sam: 15, efficiency: 0.5, cpmByCountry: {} }), 'Throws on empty cpmByCountry');
+assertThrows(() => compareByCountry({ sam: 15, efficiency: 0.5, cpmByCountry: { nepal: 0 } }), 'Throws on a CPM of 0');
+try {
+  compareByCountry({ sam: 15, efficiency: 0.5, countries: ['bangladesh'] });
+  assertEqual('no error', 'error', '1.x call explains what changed');
+} catch (e) {
+  assertEqual(/removed in 2\.0\.0/.test(e.message), true, '1.x call explains what changed');
+}
 assertThrows(() => addMargin(-1, 10), 'Throws on negative cost');
 assertThrows(() => addMargin(10, -5), 'Throws on negative margin');
 

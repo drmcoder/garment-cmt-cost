@@ -5,14 +5,14 @@
 
 **CMT (Cut, Make, Trim) cost calculator for garment factories.**
 
-Calculates per-garment making cost from SAM × CPM × efficiency, supports trims and packaging, and compares CMT cost across major sourcing countries. Built and used in production by **[Scan ERP](https://scanerp.pro/)** — the garment manufacturing ERP for CMT factories worldwide.
+Works out making cost per garment from SAM, your cost per minute (CPM) and line efficiency, adds trims and packaging, and compares countries or factories using the costs you enter. Made by [Scan ERP](https://scanerp.pro/), garment manufacturing ERP for CMT factories.
 
 ## Two languages, same logic
 
 | Language | Install | Source |
 |----------|---------|--------|
 | Node.js / TypeScript | `npm install garment-cmt-cost` | [npm/](./npm/) |
-| Python 3.7+         | `pip install garment-cmt-cost` | [python/](./python/) |
+| Python 3.7+         | `pip install "git+https://github.com/drmcoder/garment-cmt-cost.git#subdirectory=python"` (not on PyPI yet) | [python/](./python/) |
 
 ## Formula
 
@@ -21,38 +21,32 @@ Making cost = (SAM × CPM) / Efficiency
 CMT cost    = Making cost + Trims + Packaging
 ```
 
-Example: SAM 15, CPM $0.10 (Bangladesh), 50% efficiency, $0.30 trims, $0.20 packaging
-→ Making = (15 × 0.10) / 0.5 = **$3.00**; CMT = **$3.50**
+Example (made-up numbers): SAM 15, CPM $0.03, 50% efficiency, $0.30 trims, $0.20 packaging
+→ Making = (15 × 0.03) / 0.5 = **$0.90**; CMT = **$1.40**
+
+CPM here is the cost per **paid** minute. If your CPM is already per produced minute, use an efficiency of 1, or you count efficiency twice.
 
 ## API
 
 - `calculateCMTCost` / `calculate_cmt_cost`
 - `calculateCPM` / `calculate_cpm` — derive CPM from monthly factory cost
 - `calculateMakingCost` / `calculate_making_cost`
-- `estimateCMTByCountry` / `estimate_cmt_by_country` — use country CPM default
-- `compareByCountry` / `compare_by_country` — cross-country comparison
+- `compareByCountry` / `compare_by_country` — compare countries or factories using your own CPMs
 - `addMargin` / `add_margin`
 
-## Country CPM defaults (USD/min)
+## Changed in 2.0.0
 
-| Country     | CPM     | Country     | CPM     |
-|-------------|---------|-------------|---------|
-| Ethiopia    | $0.07   | Sri Lanka   | $0.20   |
-| Myanmar     | $0.08   | China       | $0.25   |
-| Nepal       | $0.09   | Turkey      | $0.30   |
-| Bangladesh  | $0.10   | Mexico      | $0.40   |
-| Pakistan    | $0.11   | USA         | $1.00   |
-| Cambodia    | $0.12   |             |         |
-| Vietnam     | $0.16   |             |         |
-| India       | $0.18   |             |         |
+- **The built-in cost per minute by country is gone.** Versions 1.x shipped values such as $0.10 for Bangladesh and $0.18 for India. They were our own estimates, had no published source and were far too high (about three times for Bangladesh). If you quoted with them, please check those quotes.
+- `compareByCountry` now takes your own figures in `cpmByCountry`.
+- `estimateCMTByCountry` and `COUNTRY_CPM_DEFAULTS` were removed. Use `calculateCMTCost` with your own CPM.
 
-Industry averages — use `calculateCPM` with your own salary + overhead data for accurate costing.
+For published labour-cost figures by country, with their source, see [CMT cost by country](https://scanerp.pro/blog/cmt-cost-country-comparison-2026.html).
 
 ## Try Scan ERP
 
-This calculator is free. The full ERP that uses it daily for CMT quote generation — with live SMV data from your own factory floor — is at **[scanerp.pro](https://scanerp.pro/)**.
+This calculator is free. The full ERP, with QR bundle tracking and piece-rate payroll, is at **[scanerp.pro](https://scanerp.pro/)**.
 
-- [Live demo](https://scanerp.pro/) · 1.4M+ pieces tracked
+- [Live demo](https://scanerp.pro/)
 - [CMT cost country comparison 2026](https://scanerp.pro/blog/cmt-cost-country-comparison-2026.html)
 - [SMV costing for CMT pricing](https://scanerp.pro/blog/smv-costing-cmt-pricing-garment-factory.html)
 - [Free 30-day trial](https://scanerp.pro/#contact)
@@ -71,12 +65,12 @@ MIT © Santosh Rijal / [Scan ERP](https://scanerp.pro/)
 
 ## Related Packages — Scan ERP Garment Toolkit
 
-Part of the [Scan ERP open-source garment toolkit](https://scanerp.pro) — production-tested utilities for CMT factory operations, all MIT licensed:
+Part of the [Scan ERP open-source garment toolkit](https://scanerp.pro) — utilities for CMT factory operations, all MIT licensed:
 
 - [aql-sample-size](https://github.com/drmcoder/aql-sample-size) — ISO 2859-1 sample-size lookup (zero-dependency data library)
 - [garment-aql-calculator](https://www.npmjs.com/package/garment-aql-calculator) — Full AQL inspection decision engine with pass/fail logic
 - [garment-bundle-id](https://www.npmjs.com/package/garment-bundle-id) — Bundle QR code generator + parser (STYLE-LOT-COLOR-SIZE-BUNDLE# format)
-- [garment-cmt-cost](https://www.npmjs.com/package/garment-cmt-cost) — CMT cost calculator with 13-country CPM comparison
+- [garment-cmt-cost](https://www.npmjs.com/package/garment-cmt-cost) — CMT cost calculator using your own cost per minute
 - [garment-dhu-calculator](https://www.npmjs.com/package/garment-dhu-calculator) — Defects Per Hundred Units with defect-type breakdown + multi-checker aggregation
 - [garment-fabric-consumption](https://www.npmjs.com/package/garment-fabric-consumption) — Fabric consumption (knit GSM × area, woven marker length)
 - [garment-line-efficiency](https://www.npmjs.com/package/garment-line-efficiency) — Line efficiency, target output, line balance / bottleneck detection

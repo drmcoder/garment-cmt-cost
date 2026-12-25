@@ -5,7 +5,7 @@
 
 **CMT (Cut, Make, Trim) cost calculator for garment factories.**
 
-Calculates per-garment making cost from SAM × CPM × efficiency, supports trims and packaging, and compares CMT cost across major sourcing countries. Built and used in production by **[Scan ERP](https://scanerp.pro/)** — the garment manufacturing ERP for CMT factories worldwide.
+Works out making cost per garment from SAM, your cost per minute (CPM) and line efficiency, adds trims and packaging, and compares countries or factories using the costs you enter. Made by [Scan ERP](https://scanerp.pro/), garment manufacturing ERP for CMT factories.
 
 ## Install
 
@@ -27,8 +27,10 @@ Where:
 - **Trims** = thread + labels + buttons + zip per garment
 - **Packaging** = polybag + hangtag + carton allocation per garment
 
-Example: SAM 15, CPM $0.10 (Bangladesh), 50% efficiency, $0.30 trims, $0.20 packaging
-→ Making = (15 × 0.10) / 0.5 = **$3.00**; CMT = **$3.50**
+Example (made-up numbers): SAM 15, CPM $0.03, 50% efficiency, $0.30 trims, $0.20 packaging
+→ Making = (15 × 0.03) / 0.5 = **$0.90**; CMT = **$1.40**
+
+CPM here is the cost per **paid** minute. If your CPM is already per produced minute, use an efficiency of 1, or you count efficiency twice.
 
 ## Usage
 
@@ -37,44 +39,35 @@ const {
   calculateCMTCost,
   calculateCPM,
   calculateMakingCost,
-  estimateCMTByCountry,
   compareByCountry,
   addMargin,
-  COUNTRY_CPM_DEFAULTS,
 } = require('garment-cmt-cost');
 
-calculateCMTCost({ sam: 15, cpm: 0.10, efficiency: 0.5, trims: 0.30, packaging: 0.20 });
-// → { makingCost: 3.0, cmtCost: 3.5, perDozenCmt: 42, perHundredCmt: 350 }
+calculateCMTCost({ sam: 15, cpm: 0.03, efficiency: 0.5, trims: 0.30, packaging: 0.20 });
+// → { makingCost: 0.9, trims: 0.3, packaging: 0.2, cmtCost: 1.4, perDozenCmt: 16.8, perHundredCmt: 140 }
 
 // Compute CPM from your factory's monthly cost
-calculateCPM({ monthlyCost: 250000, workers: 200, hoursPerDay: 8, workingDays: 26 });
-// → 0.1002 ($/min)
+calculateCPM({ monthlyCost: 75000, workers: 200, hoursPerDay: 8, workingDays: 26 });
+// → 0.03 ($/min)
 
-// Compare cost across countries
+// Compare countries or factories, with your own cost per minute for each
 compareByCountry({
   sam: 15, efficiency: 0.5, trims: 0.3, packaging: 0.2,
-  countries: ['bangladesh', 'india', 'vietnam', 'usa'],
+  cpmByCountry: { nepal: 0.03, vietnam: 0.05 }, // made-up numbers: enter yours
 });
-// → Bangladesh $3.50 | India $5.90 | Vietnam $5.30 | USA $30.50
+// → nepal $1.40 | vietnam $2.00
 
 // Add a factory margin
-addMargin(3.50, 15); // → { finalPrice: 4.025, margin: 0.525 }
+addMargin(1.40, 15); // → { cost: 1.4, margin: 0.21, finalPrice: 1.61 }
 ```
 
-## Country CPM defaults (approx. USD/min)
+## Changed in 2.0.0
 
-| Country     | CPM     | Country     | CPM     |
-|-------------|---------|-------------|---------|
-| Ethiopia    | $0.07   | Sri Lanka   | $0.20   |
-| Myanmar     | $0.08   | China       | $0.25   |
-| Nepal       | $0.09   | Turkey      | $0.30   |
-| Bangladesh  | $0.10   | Mexico      | $0.40   |
-| Pakistan    | $0.11   | USA         | $1.00   |
-| Cambodia    | $0.12   |             |         |
-| Vietnam     | $0.16   |             |         |
-| India       | $0.18   |             |         |
+- **The built-in cost per minute by country is gone.** Versions 1.x shipped values such as $0.10 for Bangladesh and $0.18 for India. They were our own estimates, had no published source and were far too high (about three times for Bangladesh). If you quoted with them, please check those quotes.
+- `compareByCountry` now takes your own figures in `cpmByCountry`.
+- `estimateCMTByCountry` and `COUNTRY_CPM_DEFAULTS` were removed. Use `calculateCMTCost` with your own CPM.
 
-These are industry averages — use `calculateCPM` with your own salary + overhead data for accurate costing.
+For published labour-cost figures by country, with their source, see [CMT cost by country](https://scanerp.pro/blog/cmt-cost-country-comparison-2026.html).
 
 ## Related
 
@@ -85,9 +78,9 @@ These are industry averages — use `calculateCPM` with your own salary + overhe
 
 ## Try Scan ERP
 
-This calculator is free. The full ERP that uses it daily for CMT quote generation — with live SMV data from your own factory floor — is at **[scanerp.pro](https://scanerp.pro/)**.
+This calculator is free. The full ERP, with QR bundle tracking and piece-rate payroll, is at **[scanerp.pro](https://scanerp.pro/)**.
 
-- [Live demo](https://scanerp.pro/) · 1.4M+ pieces tracked
+- [Live demo](https://scanerp.pro/)
 - [CMT cost country comparison 2026](https://scanerp.pro/blog/cmt-cost-country-comparison-2026.html)
 - [SMV costing for CMT pricing](https://scanerp.pro/blog/smv-costing-cmt-pricing-garment-factory.html)
 - [Free 30-day trial](https://scanerp.pro/#contact)

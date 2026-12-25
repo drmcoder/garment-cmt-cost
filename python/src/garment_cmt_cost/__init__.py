@@ -10,36 +10,18 @@ Standard formula:
 
 Where:
     SAM        = Standard Allowed Minutes per garment
-    CPM        = Cost Per Minute of factory (in chosen currency)
+    CPM        = Cost per PAID minute of the factory (in chosen currency). If your
+                 CPM is already per produced minute, pass efficiency=1
     Efficiency = line efficiency as decimal (0–1) — e.g. 0.50 for 50%
     Trims      = thread + labels + buttons + zip etc. per garment
     Packaging  = polybag + hangtag + carton allocation per garment
 
-Reference: https://scanerp.pro/blog/cmt-cost-calculation-garment-factory.html
+Reference: https://scanerp.pro/blog/cmt-cost-country-comparison-2026.html
 """
 
-from typing import List
+from typing import Dict, List
 
-__version__ = "1.0.0"
-
-# Approximate CPM (Cost Per Minute, USD) defaults by country.
-# Industry averages — actual values vary by factory. Use `calculate_cpm`
-# with your own salary + overhead data for accurate costing.
-COUNTRY_CPM_DEFAULTS = {
-    "bangladesh": 0.10,
-    "ethiopia": 0.07,
-    "india": 0.18,
-    "pakistan": 0.11,
-    "cambodia": 0.12,
-    "vietnam": 0.16,
-    "srilanka": 0.20,
-    "china": 0.25,
-    "turkey": 0.30,
-    "mexico": 0.40,
-    "usa": 1.00,
-    "nepal": 0.09,
-    "myanmar": 0.08,
-}
+__version__ = "2.0.0"
 
 
 def calculate_cmt_cost(
@@ -53,11 +35,11 @@ def calculate_cmt_cost(
     Calculate CMT cost per garment.
 
     Example:
-        >>> r = calculate_cmt_cost(sam=15, cpm=0.10, efficiency=0.5, trims=0.30, packaging=0.20)
-        >>> r["making_cost"]
-        3.0
-        >>> r["cmt_cost"]
-        3.5
+        >>> r = calculate_cmt_cost(sam=15, cpm=0.03, efficiency=0.5, trims=0.30, packaging=0.20)
+        >>> round(r["making_cost"], 2)
+        0.9
+        >>> round(r["cmt_cost"], 2)
+        1.4
     """
     if not isinstance(sam, (int, float)) or sam <= 0:
         raise ValueError("sam must be a positive number")
@@ -94,8 +76,8 @@ def calculate_cpm(
     CPM = Monthly cost / (Workers × Hours/day × Days × 60)
 
     Example:
-        >>> round(calculate_cpm(monthly_cost=250000, workers=200, hours_per_day=8, working_days=26), 5)
-        0.10016
+        >>> round(calculate_cpm(monthly_cost=75000, workers=200, hours_per_day=8, working_days=26), 5)
+        0.03005
     """
     if not isinstance(monthly_cost, (int, float)) or monthly_cost <= 0:
         raise ValueError("monthly_cost must be a positive number")
@@ -114,8 +96,8 @@ def calculate_making_cost(sam: float, cpm: float, efficiency: float) -> float:
     Just the making-cost portion (SAM × CPM / efficiency), without trims/packaging.
 
     Example:
-        >>> calculate_making_cost(sam=15, cpm=0.10, efficiency=0.5)
-        3.0
+        >>> round(calculate_making_cost(sam=15, cpm=0.03, efficiency=0.5), 2)
+        0.9
     """
     if not isinstance(sam, (int, float)) or sam <= 0:
         raise ValueError("sam must be a positive number")
@@ -126,53 +108,30 @@ def calculate_making_cost(sam: float, cpm: float, efficiency: float) -> float:
     return (sam * cpm) / efficiency
 
 
-def estimate_cmt_by_country(
-    sam: float,
-    country: str,
-    efficiency: float,
-    trims: float = 0,
-    packaging: float = 0,
-) -> dict:
-    """
-    Estimate CMT cost using a country's default CPM.
-
-    Example:
-        >>> r = estimate_cmt_by_country(sam=15, country="bangladesh", efficiency=0.5,
-        ...                             trims=0.3, packaging=0.2)
-        >>> r["cmt_cost"]
-        3.5
-    """
-    if not isinstance(country, str) or country.lower() not in COUNTRY_CPM_DEFAULTS:
-        known = ", ".join(COUNTRY_CPM_DEFAULTS.keys())
-        raise ValueError(f'Unknown country "{country}". Known: {known}')
-    cpm = COUNTRY_CPM_DEFAULTS[country.lower()]
-    result = calculate_cmt_cost(sam, cpm, efficiency, trims, packaging)
-    return {"country": country.lower(), "cpm": cpm, **result}
-
-
 def compare_by_country(
     sam: float,
     efficiency: float,
-    countries: List[str],
+    cpm_by_country: Dict[str, float],
     trims: float = 0,
     packaging: float = 0,
 ) -> List[dict]:
     """
-    Compare CMT cost of a garment across multiple countries.
+    Compare CMT cost of a garment across countries (or factories), using the cost
+    per minute you enter for each one.
 
     Example:
         >>> r = compare_by_country(sam=15, efficiency=0.5, trims=0.3, packaging=0.2,
-        ...                         countries=["bangladesh", "usa"])
-        >>> r[0]["cmt_cost"]
-        3.5
-        >>> r[1]["cmt_cost"]
-        30.5
+        ...                         cpm_by_country={"nepal": 0.03, "vietnam": 0.05})
+        >>> [(x["country"], round(x["cmt_cost"], 2)) for x in r]
+        [('nepal', 1.4), ('vietnam', 2.0)]
     """
-    if not isinstance(countries, list) or len(countries) == 0:
-        raise ValueError("countries must be a non-empty list")
+    if not isinstance(cpm_by_country, dict) or len(cpm_by_country) == 0:
+        raise ValueError(
+            "cpm_by_country must be a dict of your own costs per minute, e.g. {'bangladesh': 0.03}. The built-in country values were removed in 2.0.0"
+        )
     return [
-        estimate_cmt_by_country(sam, c, efficiency, trims, packaging)
-        for c in countries
+        {"country": country, "cpm": cpm, **calculate_cmt_cost(sam, cpm, efficiency, trims, packaging)}
+        for country, cpm in cpm_by_country.items()
     ]
 
 
@@ -181,11 +140,11 @@ def add_margin(cost: float, margin_percent: float) -> dict:
     Add a factory margin/profit on top of CMT cost.
 
     Example:
-        >>> r = add_margin(3.50, 15)
-        >>> r["margin"]
-        0.525
-        >>> r["final_price"]
-        4.025
+        >>> r = add_margin(1.40, 15)
+        >>> round(r["margin"], 2)
+        0.21
+        >>> round(r["final_price"], 2)
+        1.61
     """
     if not isinstance(cost, (int, float)) or cost < 0:
         raise ValueError("cost must be a non-negative number")
@@ -203,8 +162,6 @@ __all__ = [
     "calculate_cmt_cost",
     "calculate_cpm",
     "calculate_making_cost",
-    "estimate_cmt_by_country",
     "compare_by_country",
     "add_margin",
-    "COUNTRY_CPM_DEFAULTS",
 ]
